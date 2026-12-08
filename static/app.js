@@ -182,7 +182,7 @@
 
     const nomeLoja = (cfg.nome_loja || '').toUpperCase();
     if (nomeLoja && !desenhouLogo && direitaMax > 0) {
-      let f = fonteTitulo;
+      let f = FAIXA_H * 0.42; // maior que o título; encolhe só se não couber
       const minF = 4 * pt, passo = 0.25 * pt;
       ctx.font = fontB(f);
       let linhas = wrapTextCanvas(ctx, nomeLoja, direitaMax);
@@ -193,7 +193,7 @@
         linhas = wrapTextCanvas(ctx, nomeLoja, direitaMax);
       }
       ctx.textAlign = 'right';
-      const bases = cnpj ? [0.46] : (linhas.length === 1 ? [0.62] : [0.44, 0.84]);
+      const bases = cnpj ? [0.50] : (linhas.length === 1 ? [0.66] : [0.44, 0.86]);
       linhas.slice(0, maxLinhas).forEach((l, i) => ctx.fillText(l, W - MARGEM, FAIXA_H * bases[i]));
       ctx.textAlign = 'left';
     }
@@ -201,14 +201,14 @@
     // CNPJ logo abaixo do nome/logo, em fonte menor (igual ao PDF)
     if (cnpj && direitaMax > 0) {
       const txt = 'CNPJ: ' + cnpj;
-      let f = fonteTitulo * 0.62;
+      let f = FAIXA_H * 0.26;
       ctx.font = `${f}px ${FONT}`;
       while (f > 3 * pt && ctx.measureText(txt).width > direitaMax) {
         f -= 0.25 * pt;
         ctx.font = `${f}px ${FONT}`;
       }
       ctx.textAlign = 'right';
-      ctx.fillText(txt, W - MARGEM, FAIXA_H * 0.84);
+      ctx.fillText(txt, W - MARGEM, FAIXA_H * 0.86);
       ctx.textAlign = 'left';
     }
 

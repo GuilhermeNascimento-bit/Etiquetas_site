@@ -159,7 +159,7 @@ def desenhar_etiqueta(c, cfg, dados):
             pass
 
     if nome_loja and not desenhou_logo and direita_max > 0:
-        f = fonte_titulo
+        f = FAIXA_H * 0.42  # maior que o título; encolhe só se não couber
         linhas = wrap_text(c, nome_loja, "Helvetica-Bold", f, direita_max)
         max_linhas = 1 if cnpj else 2
         while f > 4 and (len(linhas) > max_linhas or any(
@@ -167,19 +167,19 @@ def desenhar_etiqueta(c, cfg, dados):
             f -= 0.25
             linhas = wrap_text(c, nome_loja, "Helvetica-Bold", f, direita_max)
         c.setFont("Helvetica-Bold", f)
-        if cnpj: bases = [0.46]
-        else:    bases = [0.62] if len(linhas) == 1 else [0.44, 0.84]
+        if cnpj: bases = [0.50]
+        else:    bases = [0.66] if len(linhas) == 1 else [0.44, 0.86]
         for l, b in zip(linhas[:max_linhas], bases):
             c.drawRightString(W - MARGEM, H - FAIXA_H*b, l)
 
     # CNPJ logo abaixo do nome/logo, em fonte menor
     if cnpj and direita_max > 0:
         txt = 'CNPJ: ' + cnpj
-        f = fonte_titulo * 0.62
+        f = FAIXA_H * 0.26
         while f > 3 and c.stringWidth(txt, "Helvetica", f) > direita_max:
             f -= 0.25
         c.setFont("Helvetica", f)
-        c.drawRightString(W - MARGEM, H - FAIXA_H*0.84, txt)
+        c.drawRightString(W - MARGEM, H - FAIXA_H*0.86, txt)
 
     # Corpo: linhas distribuídas por igual; a fonte acompanha a altura
     # da etiqueta e só encolhe se alguma linha não couber na largura.
