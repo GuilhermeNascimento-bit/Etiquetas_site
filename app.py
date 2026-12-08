@@ -14,6 +14,7 @@ DEFAULT_CONFIG = {
     'largura_mm': 90,
     'altura_mm': 42,
     'nome_loja': 'DILIONE FITNESS',
+    'cnpj': '',
     'cor_faixa': '#000000',
     'cor_texto_faixa': '#FFFFFF',
     'cor_destaque': '#000000',
@@ -121,6 +122,7 @@ def desenhar_etiqueta(c, cfg, dados):
     cor_texto_faixa = colors.HexColor(cfg.get('cor_texto_faixa') or '#FFFFFF')
     cor_destaque    = colors.HexColor(cfg.get('cor_destaque') or '#000000')
     nome_loja       = (cfg.get('nome_loja') or '').upper()
+    cnpj            = (cfg.get('cnpj') or '').strip()
 
     # Fundo + faixa superior
     c.setFillColor(colors.white)
@@ -144,10 +146,13 @@ def desenhar_etiqueta(c, cfg, dados):
             b64data = logo_b64.split(',', 1)[1] if ',' in logo_b64 else logo_b64
             img = ImageReader(io.BytesIO(base64.b64decode(b64data)))
             iw, ih = img.getSize()
-            logo_h = FAIXA_H - 2*mm
+            # Com CNPJ, o logo ocupa só a parte de cima da faixa.
+            area_h = FAIXA_H*0.60 if cnpj else FAIXA_H
+            logo_h = area_h - 2*mm if not cnpj else area_h - 1*mm
             logo_w = min(logo_h * (iw/ih), direita_max)
             logo_h = logo_w * (ih/iw)
-            c.drawImage(img, W - MARGEM - logo_w, H - FAIXA_H + (FAIXA_H - logo_h)/2,
+            logo_y = (H - 1*mm - logo_h) if cnpj else (H - FAIXA_H + (FAIXA_H - logo_h)/2)
+            c.drawImage(img, W - MARGEM - logo_w, logo_y,
                         width=logo_w, height=logo_h, mask='auto', preserveAspectRatio=True)
             desenhou_logo = True
         except Exception:
@@ -156,14 +161,25 @@ def desenhar_etiqueta(c, cfg, dados):
     if nome_loja and not desenhou_logo and direita_max > 0:
         f = fonte_titulo
         linhas = wrap_text(c, nome_loja, "Helvetica-Bold", f, direita_max)
-        while f > 4 and (len(linhas) > 2 or any(
+        max_linhas = 1 if cnpj else 2
+        while f > 4 and (len(linhas) > max_linhas or any(
                 c.stringWidth(l, "Helvetica-Bold", f) > direita_max for l in linhas)):
             f -= 0.25
             linhas = wrap_text(c, nome_loja, "Helvetica-Bold", f, direita_max)
         c.setFont("Helvetica-Bold", f)
-        bases = [0.62] if len(linhas) == 1 else [0.44, 0.84]
-        for l, b in zip(linhas[:2], bases):
+        if cnpj: bases = [0.46]
+        else:    bases = [0.62] if len(linhas) == 1 else [0.44, 0.84]
+        for l, b in zip(linhas[:max_linhas], bases):
             c.drawRightString(W - MARGEM, H - FAIXA_H*b, l)
+
+    # CNPJ logo abaixo do nome/logo, em fonte menor
+    if cnpj and direita_max > 0:
+        txt = 'CNPJ: ' + cnpj
+        f = fonte_titulo * 0.62
+        while f > 3 and c.stringWidth(txt, "Helvetica", f) > direita_max:
+            f -= 0.25
+        c.setFont("Helvetica", f)
+        c.drawRightString(W - MARGEM, H - FAIXA_H*0.84, txt)
 
     # Corpo: linhas distribuídas por igual; a fonte acompanha a altura
     # da etiqueta e só encolhe se alguma linha não couber na largura.

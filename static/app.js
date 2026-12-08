@@ -5,6 +5,7 @@
     largura_mm: 90,
     altura_mm: 42,
     nome_loja: 'DILIONE FITNESS',
+    cnpj: '',
     cor_faixa: '#000000',
     cor_texto_faixa: '#FFFFFF',
     cor_destaque: '#000000',
@@ -39,6 +40,7 @@
   // ── Config panel ────────────────────────────────────────────────
   function preencherCamposConfig() {
     el('nome-loja').value = state.config.nome_loja || '';
+    el('cnpj').value = state.config.cnpj || '';
     el('largura-mm').value = state.config.largura_mm;
     el('altura-mm').value = state.config.altura_mm;
     el('cor-faixa').value = state.config.cor_faixa || '#000000';
@@ -54,6 +56,7 @@
 
   function bindConfigInputs() {
     el('nome-loja').addEventListener('input', (e) => { state.config.nome_loja = e.target.value; renderPreview(); });
+    el('cnpj').addEventListener('input', (e) => { state.config.cnpj = e.target.value; renderPreview(); });
     el('largura-mm').addEventListener('input', (e) => { state.config.largura_mm = Number(e.target.value) || HARD_DEFAULT_CONFIG.largura_mm; renderPreview(); });
     el('altura-mm').addEventListener('input', (e) => { state.config.altura_mm = Number(e.target.value) || HARD_DEFAULT_CONFIG.altura_mm; renderPreview(); });
     el('cor-faixa').addEventListener('input', (e) => { state.config.cor_faixa = e.target.value; renderPreview(); });
@@ -162,15 +165,18 @@
     ctx.fillText('ALIMENTO', MARGEM, FAIXA_H * 0.84);
     const tituloW = ctx.measureText('IDENTIFICAÇÃO DO').width;
     const direitaMax = W - MARGEM - (MARGEM + tituloW + mmpx(3));
+    const cnpj = (cfg.cnpj || '').trim();
 
     const logoImg = state.logoImgEl;
     let desenhouLogo = false;
     if (cfg.logo_base64 && logoImg && logoImg.complete && logoImg.naturalWidth) {
       const ratio = logoImg.naturalWidth / logoImg.naturalHeight;
-      let logoH = FAIXA_H - mmpx(2);
+      // Com CNPJ, o logo ocupa só a parte de cima da faixa.
+      let logoH = cnpj ? FAIXA_H * 0.60 - mmpx(1) : FAIXA_H - mmpx(2);
       const logoW = Math.min(logoH * ratio, direitaMax);
       logoH = logoW / ratio;
-      ctx.drawImage(logoImg, W - MARGEM - logoW, (FAIXA_H - logoH) / 2, logoW, logoH);
+      const logoY = cnpj ? mmpx(1) : (FAIXA_H - logoH) / 2;
+      ctx.drawImage(logoImg, W - MARGEM - logoW, logoY, logoW, logoH);
       desenhouLogo = true;
     }
 
@@ -180,14 +186,29 @@
       const minF = 4 * pt, passo = 0.25 * pt;
       ctx.font = fontB(f);
       let linhas = wrapTextCanvas(ctx, nomeLoja, direitaMax);
-      while (f > minF && (linhas.length > 2 || linhas.some((l) => ctx.measureText(l).width > direitaMax))) {
+      const maxLinhas = cnpj ? 1 : 2;
+      while (f > minF && (linhas.length > maxLinhas || linhas.some((l) => ctx.measureText(l).width > direitaMax))) {
         f -= passo;
         ctx.font = fontB(f);
         linhas = wrapTextCanvas(ctx, nomeLoja, direitaMax);
       }
       ctx.textAlign = 'right';
-      const bases = linhas.length === 1 ? [0.62] : [0.44, 0.84];
-      linhas.slice(0, 2).forEach((l, i) => ctx.fillText(l, W - MARGEM, FAIXA_H * bases[i]));
+      const bases = cnpj ? [0.46] : (linhas.length === 1 ? [0.62] : [0.44, 0.84]);
+      linhas.slice(0, maxLinhas).forEach((l, i) => ctx.fillText(l, W - MARGEM, FAIXA_H * bases[i]));
+      ctx.textAlign = 'left';
+    }
+
+    // CNPJ logo abaixo do nome/logo, em fonte menor (igual ao PDF)
+    if (cnpj && direitaMax > 0) {
+      const txt = 'CNPJ: ' + cnpj;
+      let f = fonteTitulo * 0.62;
+      ctx.font = `${f}px ${FONT}`;
+      while (f > 3 * pt && ctx.measureText(txt).width > direitaMax) {
+        f -= 0.25 * pt;
+        ctx.font = `${f}px ${FONT}`;
+      }
+      ctx.textAlign = 'right';
+      ctx.fillText(txt, W - MARGEM, FAIXA_H * 0.84);
       ctx.textAlign = 'left';
     }
 
